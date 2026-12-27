@@ -111,7 +111,7 @@ const DECK=[
   ["🌰","Castaña"],["🍇","Uvas"]
 ];
 const $=id=>document.getElementById(id);
-let pairsN=8, first=null, lock=false, moves=0, found=0, t0=0, timer=null;
+let pairsN=8, first=null, lock=false, moves=0, found=0, t0=0, timer=null, pending=[];
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a}
 function cols(){const narrow=window.innerWidth<520;
@@ -123,7 +123,10 @@ function getBest(){try{return localStorage.getItem("parejas-best-"+pairsN)}catch
 function setBest(v){try{localStorage.setItem("parejas-best-"+pairsN,v)}catch(e){}}
 function showBest(){const b=getBest();$("best").textContent=b?b+" int.":"—"}
 
+function later(fn,ms){pending.push(setTimeout(fn,ms))}
+
 function start(){
+  pending.forEach(clearTimeout);pending=[];
   clearInterval(timer);timer=null;t0=0;first=null;lock=false;moves=0;found=0;
   $("moves").textContent=0;$("pairs").textContent="0/"+pairsN;$("time").textContent="0:00";
   $("win").hidden=true;showBest();
@@ -146,13 +149,13 @@ function flip(b){
   moves++;$("moves").textContent=moves;
   const a=first;first=null;
   if(a.dataset.sym===b.dataset.sym){
-    setTimeout(()=>{a.classList.add("done");b.classList.add("done");a.classList.remove("up");b.classList.remove("up")},350);
+    later(()=>{a.classList.add("done");b.classList.add("done");a.classList.remove("up");b.classList.remove("up")},350);
     found++;$("pairs").textContent=found+"/"+pairsN;
     if(found===pairsN) win();
   }else{
     lock=true;
-    setTimeout(()=>{a.classList.add("miss");b.classList.add("miss")},420);
-    setTimeout(()=>{[a,b].forEach(x=>{x.classList.remove("up","miss");x.setAttribute("aria-label","Carta boca abajo")});lock=false},950);
+    later(()=>{a.classList.add("miss");b.classList.add("miss")},420);
+    later(()=>{[a,b].forEach(x=>{x.classList.remove("up","miss");x.setAttribute("aria-label","Carta boca abajo")});lock=false},950);
   }
 }
 function win(){
@@ -162,7 +165,7 @@ function win(){
   if(!prev||moves<+prev){setBest(moves);txt+=" ¡Nuevo récord en este nivel!"}
   else txt+=" Tu récord aquí es de "+prev+" intentos.";
   $("winText").textContent=txt;showBest();
-  setTimeout(()=>{$("win").hidden=false},500);
+  later(()=>{$("win").hidden=false},500);
 }
 document.querySelectorAll(".levels button").forEach(btn=>btn.addEventListener("click",()=>{
   document.querySelectorAll(".levels button").forEach(x=>x.setAttribute("aria-pressed","false"));
